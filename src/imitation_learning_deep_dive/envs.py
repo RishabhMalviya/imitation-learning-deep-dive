@@ -13,7 +13,8 @@ Task                          Bottleneck        Description
 ============================= ================= =============================================
 """
 import os
-os.environ.setdefault("MUJOCO_GL", "osmesa")  # must precede the mujoco import (change to "egl" if you have a working EGL backend)
+import sys
+os.environ.setdefault("MUJOCO_GL", "glfw" if sys.platform == "darwin" else "osmesa")  # must precede the mujoco import (change "osmesa" to "egl" if you have a working EGL backend)
 import torch._dynamo  # noqa: E402, F401  # loads triton's LLVM; segfaults if loaded after OSMesa (torch optimizers import it lazily)
 
 import metaworld  # noqa: E402
