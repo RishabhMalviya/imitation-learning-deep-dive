@@ -4,14 +4,12 @@ Agents trained with imitation learning don't do well when run in closed-loop fas
 
 What I'm trying to demonstrate with this project is why this is uniquely RL problem. The *source* of the covariate shift in RL isn't simply because of an inability of the environment to sufficiently represent states in production. The environments are often exactly the same as the ones the agents would encounter once deployed (take autonomous driving as an example).
 
-The source of the covariate shift is because the states the agent encounters in production are determined by the agent's own actions (this is something unique to RL). The *trained agent's imperfections* cause the state distribution to be different in production, not the environment's imperfections.
+The source of the covariate shift is because the states the agent encounters in production  are determined by the agent's own actions (this is something unique to RL). The *trained agent's imperfections* cause the state distribution to be different in production, not the environment's imperfections.
 
 Here's how I plan to demonstrate this:
 
 ## Environment Choice
-I've chosen Metaworld's pick-place-v3 environment for this. It's a really simple environment (relatively quick to run) with a simple oracle algorithm provided out-of-the-box. The environment involved a gripper which has to pick up a puck and take it to a target location. The puck's initial position and the target position are sampled from within a box. These positions are both part of the states the agent sees. (Note: the gripper's initial position is always the same).
-
-I also have ideas for interesting visualizations on this environment; these visualizations will help demonstrate the difference in behaviour of the oracle and IL-trained agents.
+I've chosen Metaworld's pick-place-v3 environment for this. It's a really simple environment (relatively quick to run) with a simple oracle algorithm provided out-of-the-box. The environment involves a gripper which has to pick up a puck and take it to a target location. The puck's initial position and the target position are rabdomly initialized within a bounded box. These positions are both part of the states the agent sees. (Note: the gripper's initial position is always the same).
 
 ## Step 1 (Training env perfect, Evaluation env noisy)
 Train an agent with simple Behavior Cloning. But add noise to the states when evaluating the agent (closed-loop evaluation). This validates the intuition that a simulation environment that is unable to represent the real-world will lead to a poor behavior in the real-world.
