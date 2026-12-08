@@ -8,14 +8,14 @@ from imitation_learning_deep_dive.bc import BCPolicy, collect_demos, train_bc
 from imitation_learning_deep_dive.evaluation import get_success_rate
 
 
-NUM_TRAIN_DEMOS = 50
-NUM_VAL_DEMOS = 10
+NUM_TRAIN_DEMOS = 25
+NUM_VAL_DEMOS = 5
 NUM_EVAL_EPISODES = 10
 EVAL_SEED_OFFSET = 10_000  # keep eval instances disjoint from demo seeds
 EPOCHS = 100
 BATCH_SIZE = 256
 LR = 1e-3
-HIDDEN_DIM = 8
+HIDDEN_DIM = 32
 NUM_LAYERS = 2
 
 
@@ -41,6 +41,7 @@ def load_or_collect_demos(task, num_demos, seed_offset, path):
     demos = collect_demos(task, num_demos, seed_offset=seed_offset)
     torch.save(demos, path)
     print(f"Saved demos to {path}")
+
     return demos
 
 
@@ -60,7 +61,7 @@ if __name__ == "__main__":
     print(f"  {len(train_data[0])} train / {len(val_data[0])} val transitions")
 
     policy = BCPolicy(
-        obs_dim=train_data[0].shape[1],  # if we only keep the relevant parts of the observation ([:11] + [36:])
+        obs_dim=train_data[0].shape[1],
         hidden_dim=HIDDEN_DIM, num_layers=NUM_LAYERS
     )
     policy.set_normalization(train_data[0])

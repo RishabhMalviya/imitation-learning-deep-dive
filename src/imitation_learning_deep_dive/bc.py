@@ -3,7 +3,6 @@ import torch
 import torch.nn as nn
 
 from imitation_learning_deep_dive.envs import OBS_DIM, ACT_DIM, filter_observation
-from imitation_learning_deep_dive.rollouts import oracle_rollout
 
 
 class BCPolicy(nn.Module):
@@ -35,22 +34,6 @@ class BCPolicy(nn.Module):
         device = self.obs_mean.device
         obs_tensor = torch.as_tensor(obs, dtype=torch.float32, device=device).unsqueeze(0)
         return self(obs_tensor).squeeze(0).cpu().numpy().astype(np.float64)
-
-
-def collect_demos(task, num_demos, seed_offset=0):
-    """Return stacked (obs, actions) from `num_demos` successful oracle rollouts."""
-    obs, actions = [], []
-    for i in range(num_demos):
-        solved, _, _, trajectory = oracle_rollout(task, seed=seed_offset + i, return_trajectory=True)
-        if not solved:
-            print(f"  Oracle failed on seed {seed_offset + i}; skipping demo")
-            continue
-        obs.extend(trajectory["obs"])
-        actions.extend(trajectory["actions"])
-
-    obs = filter_observation(np.asarray(obs, dtype=np.float32), task)
-
-    return np.asarray(obs, dtype=np.float32), np.asarray(actions, dtype=np.float32)
 
 
 def train_bc(policy, train_data, val_data, epochs=100, batch_size=256, lr=1e-3, device="cpu"):

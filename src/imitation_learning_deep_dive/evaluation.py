@@ -4,7 +4,7 @@ import os
 import numpy as np
 import matplotlib.pyplot as plt
 
-from imitation_learning_deep_dive.rollouts import policy_rollout
+from imitation_learning_deep_dive.rollouts import rollout
 
 
 def get_success_rate(task, policy, num_instances=10, seed_offset=0, filename_prefix="oracle"):
@@ -13,7 +13,7 @@ def get_success_rate(task, policy, num_instances=10, seed_offset=0, filename_pre
     successes = []
     for i in range(num_instances):
         print(f"Running instance {i} of {num_instances} for calculating success rate...")
-        successes.append(policy_rollout(task, seed=seed_offset + i, policy=policy)[0])
+        successes.append(rollout(task, seed=seed_offset + i, policy=policy)[0])
         print(f'{"SUCCESS!" if successes[-1] else "FAILURE..."}')
     t1 = perf_counter()
     success_rate_percentage = np.mean(successes)*100.0

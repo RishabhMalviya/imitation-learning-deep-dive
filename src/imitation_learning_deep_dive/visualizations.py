@@ -1,10 +1,14 @@
 import os
+from time import perf_counter
 
+import imageio.v2 as imageio
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.animation import FuncAnimation, FFMpegWriter, PillowWriter
+from matplotlib.animation import FuncAnimation, PillowWriter
 
 from imitation_learning_deep_dive.envs import GRIPPER_POS, PUCK_POS, GRIPPER_CLOSE_AMOUNT
+from imitation_learning_deep_dive.rollouts import oracle_rollout
+from imitation_learning_deep_dive.envs import oracle_for
 
 
 def _visualizations_over_time(timesteps, gripper_puck_distance, gripper_z, gripper_close_amount, gripper_close_signal, 
@@ -113,3 +117,9 @@ def visualize_behaviour(trajectory, task: str, filename_prefix: str):
     _actions_versus_obs(gripper_puck_distance, gripper_close_signal, task, filename_prefix)
     _position_gif(gripper_pos, puck_pos, gripper_close_amount, "Gripper Close Amount", task, filename_prefix)
     _position_gif(gripper_pos, puck_pos, gripper_close_signal, "Gripper Close Signal", task, filename_prefix)
+
+
+def render_video(frames, solved, out_filepath):
+    print(f"\n  Saving rendered video to {out_filepath}")
+    imageio.mimsave(out_filepath, frames, fps=15, macro_block_size=1)
+    print(f"  Saved rendered video to {out_filepath}")

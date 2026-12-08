@@ -1,13 +1,19 @@
+import os
+
+import torch
 import numpy as np
 
-from imitation_learning_deep_dive.envs import make_env, oracle_for
+from imitation_learning_deep_dive.envs import make_env, oracle_for, filter_observation
 
 
 def oracle_rollout(task, seed, return_trajectory=False, render=False, noisy_states=False):
-    return policy_rollout(task, seed, oracle_for(task).get_action, return_trajectory, render, noisy_states)
+    """
+    Just a convenience function, so that people writing scripts don't have to write `oracle_for(task).get_action` explicitly.
+    """
+    return rollout(task, seed, oracle_for(task).get_action, return_trajectory, render, noisy_states)
 
 
-def policy_rollout(task, seed, policy, return_trajectory=False, render=False, noisy_states=False):
+def rollout(task, seed, policy, return_trajectory=False, render=False, noisy_states=False):
     """Roll out `policy` (a callable mapping an observation to an action) for one episode."""
     env = make_env(task, seed=seed, render=render)
     rng = np.random.default_rng(seed)
@@ -65,3 +71,30 @@ def policy_rollout(task, seed, policy, return_trajectory=False, render=False, no
     env.close()
 
     return solved, t, frames, trajectory
+
+
+def load_or_collect_demos(task, num_demos, seed_offset, path):
+    def _collect_demos(task, num_demos, seed_offset=0):
+        """Return stacked (obs, actions) from `num_demos` successful oracle rollouts."""
+        obs, actions = [], []
+        for i in range(num_demos):
+            solved, _, _, trajectory = oracle_rollout(task, seed=seed_offset + i, return_trajectory=True)
+            if not solved:
+                print(f"  Oracle failed on seed {seed_offset + i}; skipping demo")
+                continue
+            obs.extend(trajectory["obs"])
+            actions.extend(trajectory["actions"])
+
+        obs = filter_observation(np.asarray(obs, dtype=np.float32), task)
+
+        return np.asarray(obs, dtype=np.float32), np.asarray(actions, dtype=np.float32)
+
+    if os.path.exists(path):
+        print(f"Loading demos from {path}")
+        return torch.load(path, map_location="cpu", weights_only=False)
+
+    demos = _collect_demos(task, num_demos, seed_offset=seed_offset)
+    torch.save(demos, path)
+    print(f"Saved demos to {path}")
+
+    return demos
