@@ -69,8 +69,11 @@ def oracle_for(task: str):
     
     For example:
         - 'pick-place-v3', would produce `metaworld.policies.SawyerPickPlaceV3Policy` (https://github.com/Farama-Foundation/Metaworld/blob/main/metaworld/policies/sawyer_pick_place_v3_policy.py)
-        - 'drawer-open-v3' would produce `metaworld.policies.SawyerDrawerOpenV3Policy` (https://github.com/Farama-Foundation/Metaworld/blob/main/metaworld/policies/sawyer_drawer_open_v3_policy.py).
-    """
+        - 'drawer-open-v3' would produce `metaworld.policies.SawyerDrawerOpenV3Policy` (https://github.com/Farama-Foundation/Metaworld/blob/main/metaworld/policies/sawyer_drawer_open_v3_policy.py)
+            """
+    if task == 'sawyer-peg-insert-side-v3':  # edge case: SawyerPegInsertionSideV3Policy, not SawyerPegInsertSideV3Policy for sawyer-peg-insert-side-v3
+        return mw_policies.SawyerPegInsertionSideV3Policy()
+
     stem = task.replace("-v3", "")
     cls_name = "Sawyer" + "".join(p.capitalize() for p in stem.split("-")) + "V3Policy"
 
