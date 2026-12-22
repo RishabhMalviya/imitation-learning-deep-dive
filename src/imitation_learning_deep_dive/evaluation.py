@@ -16,11 +16,11 @@ def get_success_rate(task, policy, num_instances=10, seed_offset=0, filename_pre
         successes.append(rollout(task, seed=seed_offset + i, policy=policy)[0])
         print(f'{"SUCCESS!" if successes[-1] else "FAILURE..."}')
     t1 = perf_counter()
-    success_rate_percentage = np.mean(successes)*100.0
+    success_rate = np.mean(successes)
 
     os.makedirs("out", exist_ok=True)
     fig, ax = plt.subplots()
-    ax.bar([task], [success_rate_percentage])
+    ax.bar([task], [success_rate*100.0])
     ax.set_ylim(0, 100)
     ax.set_ylabel("Success rate")
     ax.set_title(f"{filename_prefix} success rate over ({num_instances} episodes)")
@@ -28,4 +28,4 @@ def get_success_rate(task, policy, num_instances=10, seed_offset=0, filename_pre
     fig.savefig(f"out/{filename_prefix}_success_rate.png")
     plt.close(fig)
 
-    return success_rate_percentage, num_instances, t1 - t0
+    return success_rate, num_instances, t1 - t0

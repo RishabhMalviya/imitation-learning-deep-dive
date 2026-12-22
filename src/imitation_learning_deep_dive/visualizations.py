@@ -50,21 +50,26 @@ def _actions_versus_obs(gripper_puck_distance, gripper_close_signal, task: str, 
     plt.close(fig)
 
 
-def _position_gif(gripper_pos, puck_pos, values, value_name: str, task: str, filename_prefix: str):
-    """Save an animation of gripper positions relative to the puck, grouped by value."""
+def _position_plot(gripper_pos, puck_pos, values, value_name: str, task: str, filename_prefix: str):
+    """Save all gripper positions relative to the puck, colored by value."""
     relative_positions = np.asarray(gripper_pos)[:, :2] - np.asarray(puck_pos)[:, :2]
     values = np.asarray(values).reshape(-1)
-    value_levels = [i/10.0 for i in range(0,11)]
-    bin_width = 0.1
 
-    finite_positions = relative_positions[np.all(np.isfinite(relative_positions), axis=1)]
+    finite_mask = np.all(np.isfinite(relative_positions), axis=1) & np.isfinite(values)
+    finite_positions = relative_positions[finite_mask]
+    finite_values = values[finite_mask]
     if finite_positions.size:
         limits = max(float(np.max(np.abs(finite_positions))), 0.05) * 1.05
     else:
         limits = 1.0
 
     fig, ax = plt.subplots()
-    points = ax.scatter([], [], c=[], cmap="coolwarm", vmin=0.0, vmax=1.0)
+    points = ax.scatter(
+        finite_positions[:, 0],
+        finite_positions[:, 1],
+        c=finite_values,
+        cmap="coolwarm",
+    )
     fig.colorbar(points, ax=ax, label=value_name)
     ax.set_xlim(-limits, limits)
     ax.set_ylim(-limits, limits)
@@ -74,25 +79,12 @@ def _position_gif(gripper_pos, puck_pos, values, value_name: str, task: str, fil
     ax.set_xlabel("Gripper X relative to puck")
     ax.set_ylabel("Gripper Y relative to puck")
 
-    def update(g):        
-        mask = (values >= g) & (values <= g + bin_width if g == value_levels[-1] else values < g + bin_width)
-        frame_positions = relative_positions[mask]
-        frame_positions = frame_positions[np.all(np.isfinite(frame_positions), axis=1)]
-        points.set_offsets(frame_positions.reshape(-1, 2))
-        frame_values = values[mask]
-        frame_values = frame_values[np.all(np.isfinite(relative_positions[mask]), axis=1)]
-        points.set_array(frame_values)
-        ax.set_title(f"{value_name} = {g:.2f}")
-        return (points,)
-
-    animation = FuncAnimation(fig, update, frames=value_levels, interval=1500, blit=False, repeat=True)
+    ax.set_title(f"Gripper positions colored by {value_name}")
     os.makedirs("out", exist_ok=True)
     task_name = task.split("-v3")[0].replace("-", "_")
     value_slug = value_name.lower().replace(" ", "_")
-    animation.save(
-        f"out/{filename_prefix}_{task_name}_{value_slug}_positions.gif",
-        writer=PillowWriter(fps=2),
-    )
+    fig.tight_layout()
+    fig.savefig(f"out/{filename_prefix}_{task_name}_{value_slug}_positions.png")
     plt.close(fig)
 
 
