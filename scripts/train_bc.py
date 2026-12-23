@@ -8,12 +8,17 @@ from imitation_learning_deep_dive.bc.policy import BCPolicy
 from imitation_learning_deep_dive.utils import get_data, get_success_rate, save_loss_curves
 
 
+# Data Hyperparameters
 NUM_TRAIN_DEMOS = 25
 NUM_VAL_DEMOS = 5
 NUM_EVAL_EPISODES = 10
+
+# Training Hyperparameters
 EPOCHS = 100
 BATCH_SIZE = 256
 LR = 1e-3
+
+# Neural Network Architecture
 HIDDEN_DIM = 32
 NUM_LAYERS = 2
 
@@ -21,7 +26,6 @@ NUM_LAYERS = 2
 def main(env, device):
     # GET DATA
     train_data, val_data = get_data(env)
-
 
     # TRAIN
     ## Instantiate Policy
@@ -61,3 +65,7 @@ def main(env, device):
     print(f"  Success rate: {success_rate:.1f}% over {num_instances} eps in {elapsed_time:.1f}s")
 
 
+if __name__ == "__main__":
+    # TODO: accept all arguments at the top from ArgumentParser 
+
+    pass
