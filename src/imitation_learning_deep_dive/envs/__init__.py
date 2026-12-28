@@ -19,3 +19,6 @@ class BaseEnv(ABC):
 
     def close(self):
         self.env.close()
+
+    def render(self):
+        return self.env.render()

@@ -111,8 +111,10 @@ def _clip_action(action: np.ndarray):
 # ENVIRONMENT CLASSES
 #############################################
 class PickPlaceV3Env(BaseEnv):
-    def __init__(self, env=make_metaworld_env(task='pick-place-v3'), oracle=oracle_for('pick-place-v3')):
+    def __init__(self, env=None, oracle=None, render: bool = False):
         self.name = 'pick-place-v3'
+        env = env if env is not None else make_metaworld_env(task=self.name, render=render)
+        oracle = oracle if oracle is not None else oracle_for(self.name)
 
         super().__init__(self.name, env, oracle)
 
@@ -128,3 +130,6 @@ class PickPlaceV3Env(BaseEnv):
         action = _clip_action(action)
 
         return super().step(action)
+
+    def render(self):
+        return self.env.render()
