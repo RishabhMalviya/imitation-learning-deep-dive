@@ -4,7 +4,7 @@ from typing import TypedDict, Tuple, Optional
 import torch
 import numpy as np
 
-from imitation_learning_deep_dive.envs import BaseEnv
+from imitation_learning_deep_dive.envs.base_env import BaseEnv
 
 
 ######################################

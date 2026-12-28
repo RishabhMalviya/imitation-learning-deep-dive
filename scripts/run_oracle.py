@@ -1,6 +1,17 @@
+import argparse
+
 from imitation_learning_deep_dive.rollouts import rollout_one_trajectory
 from imitation_learning_deep_dive.utils import render_video, get_success_rate
-from imitation_learning_deep_dive.envs.meta_world_envs import PickPlaceV3Env
+from imitation_learning_deep_dive.envs import *
+
+
+parser = argparse.ArgumentParser()
+parser.add_argument(
+    "--env",
+    default="PickPlaceV3Env",
+    help="Name of the environment class to be instantiated and tested with the oracle policy",
+)
+
 
 def main(env):
     # Oracle Success Rate Test
@@ -14,4 +25,7 @@ def main(env):
 
 
 if __name__ == "__main__":
-    main(PickPlaceV3Env(render=True))
+    args = parser.parse_args()
+
+    env_class = globals()[args.env]
+    main(env_class(render=True))

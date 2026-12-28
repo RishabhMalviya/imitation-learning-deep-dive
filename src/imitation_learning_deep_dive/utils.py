@@ -6,7 +6,7 @@ import imageio
 import numpy as np
 import matplotlib.pyplot as plt
 
-from imitation_learning_deep_dive.envs import BaseEnv
+from imitation_learning_deep_dive.envs.base_env import BaseEnv
 from imitation_learning_deep_dive.rollouts import get_oracle_demos, rollout_one_trajectory
 
 

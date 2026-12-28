@@ -22,7 +22,7 @@ import metaworld.policies as mw_policies  # noqa: E402
 import numpy as np
 import gymnasium as gym
 
-from imitation_learning_deep_dive.envs import BaseEnv
+from imitation_learning_deep_dive.envs.base_env import BaseEnv
 
 
 #############################################
