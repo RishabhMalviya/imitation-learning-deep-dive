@@ -1,85 +1,115 @@
+import argparse
 import os
+from pathlib import Path
 
 import torch
-import matplotlib.pyplot as plt
+from hydra import compose, initialize_config_dir
+from hydra.utils import instantiate
+from omegaconf import DictConfig, OmegaConf
 
-from imitation_learning_deep_dive.envs import TASK
-from imitation_learning_deep_dive.bc import BCPolicy, collect_demos, train_bc
-from imitation_learning_deep_dive.evaluation import get_success_rate
-
-
-NUM_TRAIN_DEMOS = 25
-NUM_VAL_DEMOS = 5
-NUM_EVAL_EPISODES = 10
-EVAL_SEED_OFFSET = 10_000  # keep eval instances disjoint from demo seeds
-EPOCHS = 100
-BATCH_SIZE = 256
-LR = 1e-3
-HIDDEN_DIM = 32
-NUM_LAYERS = 2
+from imitation_learning_deep_dive.bc.training import run
+from imitation_learning_deep_dive.bc.policy import BCPolicy
+from imitation_learning_deep_dive.utils import get_data, get_success_rate, save_loss_curves
 
 
-def save_loss_curves(train_losses, val_losses, path):
-    fig, ax = plt.subplots()
-    ax.plot(train_losses, label="Train")
-    ax.plot(val_losses, label="Val")
-    ax.set_yscale("log")
-    ax.set_xlabel("Epoch")
-    ax.set_ylabel("MSE loss")
-    ax.set_title("BC loss curves")
-    ax.legend()
-    fig.tight_layout()
-    fig.savefig(path)
-    plt.close(fig)
+DEFAULT_CONFIG = Path(__file__).parent / "configs" / "default.yaml"
 
 
-def load_or_collect_demos(task, num_demos, seed_offset, path):
-    if os.path.exists(path):
-        print(f"Loading demos from {path}")
-        return torch.load(path, map_location="cpu", weights_only=False)
+def parse_config() -> DictConfig:
+    parser = argparse.ArgumentParser(
+        description="Train a behavioral cloning policy",
+        epilog="Hydra overrides use nested key=value syntax, e.g. training.epochs=50",
+    )
+    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="Path to a YAML config file")
+    parser.add_argument("--device", dest="training_device", help="Override training.device")
+    parser.add_argument("--epochs", type=int, dest="training_epochs")
+    parser.add_argument("--batch-size", type=int, dest="training_batch_size")
+    parser.add_argument("--lr", type=float, dest="training_lr")
+    parser.add_argument("--hidden-dim", type=int, dest="policy_hidden_dim")
+    parser.add_argument("--num-layers", type=int, dest="policy_num_hidden_layers")
+    parser.add_argument("--num-train-demos", type=int, dest="data_num_train_demos")
+    parser.add_argument("--num-val-demos", type=int, dest="data_num_val_demos")
+    parser.add_argument("--output-dir", type=Path, dest="output_dir", help="Override output directory for saving models and logs")
+    parser.add_argument("--num-eval-episodes", type=int, dest="evaluation_num_episodes")
+    args = parser.parse_args()
 
-    demos = collect_demos(task, num_demos, seed_offset=seed_offset)
-    torch.save(demos, path)
-    print(f"Saved demos to {path}")
+    config_path = args.config.expanduser().resolve()
 
-    return demos
+    overrides = []
+    for argument, value in vars(args).items():
+        if not (argument in {"config"} or value is None):
+            overrides.append(f"{argument.replace('_', '.', 1)}={value}")
+
+    with initialize_config_dir(config_dir=str(config_path.parent), version_base=None):
+        return compose(config_name=config_path.stem, overrides=overrides)
+
+
+def main(env, cfg: DictConfig) -> None:
+    # GET DATA
+    train_data, val_data = get_data(
+        env,
+        num_train_demos=cfg.data.num_train_demos,
+        num_eval_demos=cfg.data.num_val_demos,
+    )
+
+    # TRAIN
+    ## Instantiate Policy
+    policy = BCPolicy(
+        obs_dim=train_data[0].shape[1],
+        act_dim=train_data[1].shape[1],
+        hidden_dim=cfg.policy.hidden_dim,
+        num_hidden_layers=cfg.policy.num_hidden_layers
+    )
+
+    ## Run Training
+    print(f"Training BC on {cfg.training.device}...")
+    train_losses, val_losses = run(
+        policy,
+        train_data,
+        val_data,
+        epochs=cfg.training.epochs,
+        batch_size=cfg.training.batch_size,
+        lr=cfg.training.lr,
+        device=cfg.training.device,
+    )
+
+    ## Save Loss Curves
+    save_loss_curves(
+        train_losses,
+        val_losses,
+        file_path=os.path.join(cfg.output_dir, f"bc__{env.name}__loss_curves.png"),
+        title_prefix=f"BC {env.name}",
+    )
+
+    ## Save Policy Checkpoint
+    checkpoint_path = os.path.join(cfg.output_dir, f"bc__{env.name}.pt")
+    torch.save(
+        {
+            "state_dict": policy.state_dict(),
+            "config": OmegaConf.to_container(cfg, resolve=True),
+        },
+        checkpoint_path,
+    )
+    print(f"Saved checkpoint to {checkpoint_path}")
+
+    # EVALUATE
+    policy.eval()
+    print(f"Evaluating BC policy online over {cfg.evaluation.num_episodes} episodes...")
+    success_rate, num_instances, elapsed_time = get_success_rate(
+        env,
+        policy.act,
+        num_instances=cfg.evaluation.num_episodes,
+        seed_offset=cfg.evaluation.seed_offset,
+    )
+    print(f"  Success rate: {success_rate:.1f}% over {num_instances} eps in {elapsed_time:.1f}s")
 
 
 if __name__ == "__main__":
-    os.makedirs("out", exist_ok=True)
-    os.makedirs("data", exist_ok=True)
-    task_name = TASK.split("-v3")[0].replace("-", "_")
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    cfg = parse_config()
 
-    print(f"Collecting {NUM_TRAIN_DEMOS} train + {NUM_VAL_DEMOS} val oracle demos on {TASK}...")
-    train_data = load_or_collect_demos(
-        TASK, NUM_TRAIN_DEMOS, seed_offset=0, path=f"data/bc_{task_name}_train_demos.pt"
+    os.makedirs(cfg.output_dir, exist_ok=True)
+    env = instantiate(
+        cfg.environment
     )
-    val_data = load_or_collect_demos(
-        TASK, NUM_VAL_DEMOS, seed_offset=NUM_TRAIN_DEMOS, path=f"data/bc_{task_name}_val_demos.pt"
-    )
-    print(f"  {len(train_data[0])} train / {len(val_data[0])} val transitions")
 
-    policy = BCPolicy(
-        obs_dim=train_data[0].shape[1],
-        hidden_dim=HIDDEN_DIM, num_layers=NUM_LAYERS
-    )
-    policy.set_normalization(train_data[0])
-
-    print(f"Training BC on {device}...")
-    train_losses, val_losses = train_bc(policy, train_data, val_data, epochs=EPOCHS, batch_size=BATCH_SIZE,
-                                        lr=LR, device=device)
-    save_loss_curves(train_losses, val_losses, f"out/bc_{task_name}_loss_curves.png")
-
-    policy.to("cpu").eval()
-    checkpoint_path = f"out/bc_{task_name}.pt"
-    torch.save({
-        "state_dict": policy.state_dict(),
-        "config": {"task": TASK, "hidden_dim": HIDDEN_DIM, "num_layers": NUM_LAYERS},
-    }, checkpoint_path)
-    print(f"Saved checkpoint to {checkpoint_path}")
-
-    print(f"Evaluating BC policy online over {NUM_EVAL_EPISODES} episodes...")
-    success_rate, num_instances, elapsed_time = get_success_rate(
-        TASK, policy.act, num_instances=NUM_EVAL_EPISODES, seed_offset=EVAL_SEED_OFFSET, filename_prefix=f"bc_{task_name}")
-    print(f"  Success rate: {success_rate:.1f}% over {num_instances} eps in {elapsed_time:.1f}s")
+    main(env, cfg)

@@ -1,63 +1,88 @@
 import os
+from typing import TypedDict, Tuple, Optional
 
 import torch
 import numpy as np
 
-from imitation_learning_deep_dive.envs import make_env, oracle_for, filter_observation
+from imitation_learning_deep_dive.envs.base_env import BaseEnv
 
 
-def oracle_rollout(task, seed, return_trajectory=False, render=False, noisy_states=False):
-    """
-    Just a convenience function, so that people writing scripts don't have to write `oracle_for(task).get_action` explicitly.
-    """
-    return rollout(task, seed, oracle_for(task).get_action, return_trajectory, render, noisy_states)
+######################################
+# Data Classes (For Disk Save/Load)
+######################################
+class TransitionsDict(TypedDict):
+    observations: np.ndarray
+    actions: np.ndarray
+
+class RolloutsDict(TypedDict):
+    num_trajectories: int
+    transitions: TransitionsDict
 
 
-def rollout(task, seed, policy, return_trajectory=False, render=False, noisy_states=False):
-    """Roll out `policy` (a callable mapping an observation to an action) for one episode."""
-    env = make_env(task, seed=seed, render=render)
-    rng = np.random.default_rng(seed)
+###################################
+# Utility Functions
+###################################
+def _load_rollouts(file_path, num_rollouts) -> Optional[RolloutsDict]:
+    if os.path.exists(file_path):
+        print(f"Loading rollouts from {file_path}")
+        rollouts = torch.load(file_path, map_location="cpu", weights_only=False)
 
-    obs, _ = env.reset(seed=seed)
-    obs = obs.copy()
-    if noisy_states:
-        obs[:7] += rng.normal(0, 0.01, size=7)
-    
-    trajectory = {}
-    if return_trajectory:
-        trajectory = {
-            "obs": [],
-            "actions": [],
-            "next_obs": [],
-            "rewards": [],
-            "terminated": [],
-            "truncated": [],
-            "infos": [],
+        if rollouts and rollouts['num_trajectories'] == num_rollouts:
+            return rollouts
+        else:
+            print(f"  Expected {num_rollouts} rollouts but found {rollouts['num_trajectories']} in {file_path}")
+            return None
+    else:
+        print(f"  No existing rollouts found at {file_path}, generating new rollouts.")    
+        return None
+
+
+def _save_rollouts(num_rollouts, observations, actions, file_path) -> RolloutsDict:
+    rollouts: RolloutsDict = {
+        'num_trajectories': num_rollouts,
+        'transitions': {
+            'observations': np.asarray(observations, dtype=np.float32),
+            'actions': np.asarray(actions, dtype=np.float32)
         }
+    }
+    torch.save(rollouts, file_path)
+    print(f"Saved rollouts to {file_path}")
 
-    t = 0
+    return rollouts
+
+
+###################################
+# Public Interface
+###################################
+def rollout_one_trajectory(env, seed, policy_act_fn, render=False):
+    obs = env.reset(seed=seed)
+    obs = obs.copy()
+
+    trajectory = {
+        "obs": [],
+        "actions": [],
+        "next_obs": [],
+        "rewards": [],
+        "terminated": [],
+        "truncated": [],
+        "infos": [],
+    }
+
+    t, frames, solved = 0, [], False
     terminated, truncated = False, False
-    frames, solved = [], False
     while not (terminated or truncated):
         t += 1
 
-        action = policy(obs)
-        action[:3] = np.clip(action[:3], -1.0, 1.0)  # Target Gripper Position
-        action[-1] = np.clip(action[-1], 0.0, 1.0)  # Gripper Close Signal
+        action = policy_act_fn(obs)
         next_obs, reward, terminated, truncated, info = env.step(action)
 
-        if noisy_states:
-            next_obs = next_obs.copy()
-            next_obs[:7] += rng.normal(0, 0.01, size=7)
-
-        if return_trajectory:
-            trajectory["obs"].append(obs.copy()) 
-            trajectory["actions"].append(np.array(action, copy=True))
-            trajectory["rewards"].append(reward)
-            trajectory["next_obs"].append(next_obs.copy())
-            trajectory["terminated"].append(terminated)
-            trajectory["truncated"].append(truncated)
-            trajectory["infos"].append(info.copy())
+        trajectory["obs"].append(obs.copy())
+        trajectory["actions"].append(np.array(action, copy=True))
+        trajectory["rewards"].append(reward)
+        trajectory["next_obs"].append(next_obs.copy())
+        trajectory["terminated"].append(terminated)
+        trajectory["truncated"].append(truncated)
+        trajectory["infos"].append(info.copy())
 
         obs = next_obs
 
@@ -73,28 +98,48 @@ def rollout(task, seed, policy, return_trajectory=False, render=False, noisy_sta
     return solved, t, frames, trajectory
 
 
-def load_or_collect_demos(task, num_demos, seed_offset, path):
-    def _collect_demos(task, num_demos, seed_offset=0):
-        """Return stacked (obs, actions) from `num_demos` successful oracle rollouts."""
-        obs, actions = [], []
-        for i in range(num_demos):
-            solved, _, _, trajectory = oracle_rollout(task, seed=seed_offset + i, return_trajectory=True)
-            if not solved:
-                print(f"  Oracle failed on seed {seed_offset + i}; skipping demo")
-                continue
-            obs.extend(trajectory["obs"])
+def get_rollouts(env: BaseEnv, policy_act_fn, num_rollouts, seed_offset, file_path) -> Tuple[np.ndarray, np.ndarray]:
+    # LOAD EXISTING
+    rollouts = _load_rollouts(file_path, num_rollouts)
+    if rollouts is not None:
+        return rollouts['transitions']['observations'], rollouts['transitions']['actions']
+    
+    # COLLECT NEW
+    print(f'Generating {num_rollouts} new rollouts...')
+    observations, actions = [], []
+    ## Generate New Rollouts
+    for i in range(num_rollouts):
+        _, _, _, trajectory = rollout_one_trajectory(env=env, seed=seed_offset + i, policy_act_fn=policy_act_fn)
+        observations.extend(trajectory["obs"])
+        actions.extend(trajectory["actions"])
+
+    ## Save New Rollouts
+    new_rollouts = _save_rollouts(num_rollouts, observations, actions, file_path)
+
+    return new_rollouts['transitions']['observations'], new_rollouts['transitions']['actions']
+
+
+def get_oracle_demos(env: BaseEnv, num_rollouts, seed_offset, file_path) -> Tuple[np.ndarray, np.ndarray]:
+    # LOAD EXISTING
+    rollouts = _load_rollouts(file_path, num_rollouts)
+    if rollouts is not None:
+        return rollouts['transitions']['observations'], rollouts['transitions']['actions']
+
+    # COLLECT NEW
+    print(f'Generating {num_rollouts} new demos...')
+    observations, actions = [], []
+    ## Generate Successful Trajectories
+    num_successful = 0
+    while num_successful < num_rollouts:
+        solved, _, _, trajectory = rollout_one_trajectory(env=env, seed=seed_offset + num_successful, policy_act_fn=env.oracle.get_action)
+        if solved:
+            observations.extend(trajectory["obs"])
             actions.extend(trajectory["actions"])
+            num_successful += 1
+        else:
+            print(f"  Oracle failed on seed {seed_offset + num_successful}; skipping demo")
 
-        obs = filter_observation(np.asarray(obs, dtype=np.float32), task)
-
-        return np.asarray(obs, dtype=np.float32), np.asarray(actions, dtype=np.float32)
-
-    if os.path.exists(path):
-        print(f"Loading demos from {path}")
-        return torch.load(path, map_location="cpu", weights_only=False)
-
-    demos = _collect_demos(task, num_demos, seed_offset=seed_offset)
-    torch.save(demos, path)
-    print(f"Saved demos to {path}")
-
-    return demos
+    ## Save New Rollouts
+    new_rollouts = _save_rollouts(num_rollouts, observations, actions, file_path)
+    
+    return new_rollouts['transitions']['observations'], new_rollouts['transitions']['actions']

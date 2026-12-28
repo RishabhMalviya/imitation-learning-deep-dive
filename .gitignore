@@ -14,5 +14,5 @@ wheels/
 
 # project outputs
 out/
-data/
-
+/data/
+/*.png
