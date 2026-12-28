@@ -16,3 +16,6 @@ class BaseEnv(ABC):
         next_obs, reward, terminated, truncated, info = self.env.step(action)
 
         return next_obs, reward, terminated, truncated, info
+
+    def close(self):
+        self.env.close()

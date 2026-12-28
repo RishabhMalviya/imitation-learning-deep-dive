@@ -27,7 +27,7 @@ def _load_rollouts(file_path, num_rollouts) -> Optional[RolloutsDict]:
         print(f"Loading rollouts from {file_path}")
         rollouts = torch.load(file_path, map_location="cpu", weights_only=False)
 
-        if rollouts['num_trajectories'] == num_rollouts:
+        if rollouts and rollouts['num_trajectories'] == num_rollouts:
             return rollouts
         else:
             print(f"  Expected {num_rollouts} rollouts but found {rollouts['num_trajectories']} in {file_path}")

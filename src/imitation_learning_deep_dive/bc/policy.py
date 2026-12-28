@@ -10,7 +10,7 @@ class BCPolicy(nn.Module):
 
         layers = []
         # Input
-        layers += [nn.LayerNorm(normalized_shape=(1,obs_dim)), nn.Linear(obs_dim, hidden_dim), nn.ReLU()]
+        layers += [nn.LayerNorm(normalized_shape=(obs_dim)), nn.Linear(obs_dim, hidden_dim), nn.ReLU()]
         # Hidden
         for _ in range(num_hidden_layers): layers += [nn.Linear(hidden_dim, hidden_dim), nn.ReLU()]
         # Output
@@ -24,6 +24,7 @@ class BCPolicy(nn.Module):
     @torch.no_grad()
     def act(self, obs: np.ndarray) -> np.ndarray:
         """Numpy-in, numpy-out action for use as a rollout policy."""
-        obs_tensor = torch.as_tensor(obs, dtype=torch.float32, device=self.device).unsqueeze(0)
+        device = next(self.parameters()).device  # Put the input obs_tensor on the same device as the nn.Module's parameters
+        obs_tensor = torch.as_tensor(obs, dtype=torch.float32, device=device).unsqueeze(0)
 
-        return self.forward(obs_tensor).squeeze(0).cpu().numpy().astype(np.float64)
+        return self.forward(obs_tensor).squeeze(0).cpu().numpy().astype(np.float64)  # Bring back to numpy on CPU so it can be consumed by the environment

@@ -114,18 +114,17 @@ class PickPlaceV3Env(BaseEnv):
     def __init__(self, env=make_metaworld_env(task='pick-place-v3'), oracle=oracle_for('pick-place-v3')):
         self.name = 'pick-place-v3'
 
-        super().__init__(env, oracle)
+        super().__init__(self.name, env, oracle)
 
     def _filter_observation(self, obs: np.ndarray):
-        return np.concatenate([obs[..., :11], obs[..., 36:]], axis=-1)
+        """
+        A data-saving optimization that cannot be used with the oracle (which expects the full 39-dimensional observation)
 
-    def reset(self, seed: int):
-        obs = super().reset(seed=seed)
-        return self._filter_observation(obs)
+        Unused for now
+        """
+        return np.concatenate([obs[..., :11], obs[..., 36:]], axis=-1)
 
     def step(self, action):
         action = _clip_action(action)
 
-        next_obs, reward, terminated, truncated, info = self.env.step(action)
-
-        return self._filter_observation(next_obs), reward, terminated, truncated, info
+        return super().step(action)

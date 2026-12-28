@@ -38,7 +38,7 @@ def get_success_rate(env, policy_act_fn, num_instances=10, seed_offset=0):
     t0 = perf_counter()
     for i in range(num_instances):
         print(f"Running instance {i} of {num_instances} for calculating success rate...")
-        successes.append(rollout_one_trajectory(env, seed=seed_offset + i, policy_act_fn=policy_act_fn.act)[0])
+        successes.append(rollout_one_trajectory(env, seed=seed_offset + i, policy_act_fn=policy_act_fn)[0])
         print(f'{"SUCCESS!" if successes[-1] else "FAILURE..."}')
     t1 = perf_counter()
 
