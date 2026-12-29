@@ -1,7 +1,5 @@
 """
-MetaWorld V3 environments
-
-Here are some tasks that were considered. The oracles for these tasks run with 100% success rate:
+Here are some other tasks from MetaWorld V3 that were considered. The oracles for these tasks run with 100% success rate:
 ============================= ================= =============================================
 Task                          Bottleneck        Description
 ============================= ================= =============================================
@@ -112,7 +110,7 @@ def _clip_action(action: np.ndarray):
     return action
 
 #############################################
-# ENVIRONMENT CLASSES
+# ENVIRONMENT CLASS
 #############################################
 class PickPlaceV3Env(BaseEnv):
     def __init__(self, env=None, oracle=None, render: bool = False):

@@ -9,8 +9,10 @@ from imitation_learning_deep_dive.envs.base_env import BaseEnv
 
 
 #############################################
-# FACTORY FUNCTIONS
+# FACTORY FUNCTIONS AND CONSTANTS
 #############################################
+SUCCESS_RETURN_THRESHOLD = 200.0
+
 def make_lunar_lander_env(render: bool = False):
     """
     Build a LunarLanderContinuous-v3 environment wrapped to record episode return.
@@ -65,7 +67,6 @@ Action space: [main_engine, side_engine], each clipped to [-1.0, 1.0].
 - side_engine: [-1, -0.5] fires left engine; [0.5, 1] fires right engine; (-0.5, 0.5) is off.
 """
 ACT_DIM = 2
-SUCCESS_RETURN_THRESHOLD = 200.0
 
 
 def _clip_action(action: np.ndarray) -> np.ndarray:

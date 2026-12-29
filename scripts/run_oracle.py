@@ -3,14 +3,27 @@ import os
 
 from imitation_learning_deep_dive.rollouts import rollout_one_trajectory
 from imitation_learning_deep_dive.utils import render_video, get_success_rate
-from imitation_learning_deep_dive.envs import *
+from imitation_learning_deep_dive.envs import (
+    CarRacingV3Env,
+    LunarLanderContinuousV3Env,
+    PickPlaceV3Env,
+)
+
+
+ENV_CLASSES = {
+    "PickPlaceV3Env": PickPlaceV3Env,
+    "LunarLanderContinuousV3Env": LunarLanderContinuousV3Env,
+    "CarRacingV3Env": CarRacingV3Env,
+}
 
 
 parser = argparse.ArgumentParser()
 parser.add_argument(
     "--env",
-    default="PickPlaceV3Env",
-    help="Name of the environment class to be instantiated and tested with the oracle policy",
+    nargs="+",
+    default=list(ENV_CLASSES.keys()),
+    choices=list(ENV_CLASSES.keys()),
+    help="Environment class name(s) to render (defaults to all environments).",
 )
 
 
@@ -30,5 +43,6 @@ def main(env):
 if __name__ == "__main__":
     args = parser.parse_args()
 
-    env_class = globals()[args.env]
-    main(env_class(render=True))
+    for env_name in args.env:
+        env_class = ENV_CLASSES[env_name]
+        main(env_class(render=True))

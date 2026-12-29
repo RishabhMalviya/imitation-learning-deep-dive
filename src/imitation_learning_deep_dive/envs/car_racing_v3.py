@@ -116,7 +116,7 @@ def _extract_obs(env, track_xy: np.ndarray, track_tangents: np.ndarray) -> np.nd
 
 
 #############################################
-# FACTORY FUNCTIONS & ORACLE
+# FACTORY FUNCTIONS
 #############################################
 def make_car_racing_env(render: bool = False):
     """
@@ -130,6 +130,9 @@ def make_car_racing_env(render: bool = False):
     return gym.wrappers.RecordEpisodeStatistics(env)
 
 
+#############################################
+# ORACLE
+#############################################
 class CarRacingV3Oracle:
     """
     Closed-form pure-pursuit + curvature-aware speed controller over the 12D obs vector.
