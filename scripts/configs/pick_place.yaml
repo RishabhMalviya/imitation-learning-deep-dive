@@ -1,8 +1,8 @@
 defaults:
   - environment: pick_place
-  - data: default
+  - data: less
   - training: default
-  - policy: default
+  - policy: large
   - evaluation: default
   - _self_
 

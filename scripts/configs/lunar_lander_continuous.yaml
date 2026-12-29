@@ -1,8 +1,8 @@
 defaults:
   - environment: lunar_lander_continuous
-  - data: default
+  - data: more
   - training: default
-  - policy: default
+  - policy: small
   - evaluation: default
   - _self_
 
