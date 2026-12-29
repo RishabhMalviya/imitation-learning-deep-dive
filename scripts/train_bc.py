@@ -73,16 +73,19 @@ def main(env, cfg: DictConfig) -> None:
         device=cfg.training.device,
     )
 
+    out_dir = os.path.join(cfg.output_dir, env.name)
+    os.makedirs(out_dir, exist_ok=True)
+
     ## Save Loss Curves
     save_loss_curves(
         train_losses,
         val_losses,
-        file_path=os.path.join(cfg.output_dir, f"bc__{env.name}__loss_curves.png"),
+        file_path=os.path.join(out_dir, "bc__loss_curves.png"),
         title_prefix=f"BC {env.name}",
     )
 
     ## Save Policy Checkpoint
-    checkpoint_path = os.path.join(cfg.output_dir, f"bc__{env.name}.pt")
+    checkpoint_path = os.path.join(out_dir, "bc.pt")
     torch.save(
         {
             "state_dict": policy.state_dict(),
@@ -107,7 +110,6 @@ def main(env, cfg: DictConfig) -> None:
 if __name__ == "__main__":
     cfg = parse_config()
 
-    os.makedirs(cfg.output_dir, exist_ok=True)
     env = instantiate(
         cfg.environment
     )
