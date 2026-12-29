@@ -1,1 +1,1 @@
-_target_: imitation_learning_deep_dive.envs.meta_world_envs.PickPlaceV3Env
+_target_: imitation_learning_deep_dive.envs.PickPlaceV3Env

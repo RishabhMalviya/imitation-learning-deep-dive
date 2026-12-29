@@ -8,8 +8,8 @@ def run(policy, train_data, val_data, epochs=100, batch_size=256, lr=1e-3, devic
     """
     
     policy.to(device)
-    train_obs, train_act = (torch.as_tensor(x, device=device) for x in train_data)
-    val_obs, val_act = (torch.as_tensor(x, device=device) for x in val_data)
+    _, train_obs, train_act = (torch.as_tensor(x, device=device) for x in train_data)
+    _, val_obs, val_act = (torch.as_tensor(x, device=device) for x in val_data)
     optimizer = torch.optim.Adam(policy.parameters(), lr=lr)
     loss_fn = nn.MSELoss()
 

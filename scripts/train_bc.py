@@ -55,8 +55,8 @@ def main(env, cfg: DictConfig) -> None:
     # TRAIN
     ## Instantiate Policy
     policy = BCPolicy(
-        obs_dim=train_data[0].shape[1],
-        act_dim=train_data[1].shape[1],
+        obs_dim=train_data[1].shape[1],
+        act_dim=train_data[2].shape[1],
         hidden_dim=cfg.policy.hidden_dim,
         num_hidden_layers=cfg.policy.num_hidden_layers
     )

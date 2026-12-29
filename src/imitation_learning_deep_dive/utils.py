@@ -16,7 +16,7 @@ def render_video(frames, out_filepath):
     print(f"  Saved rendered video to {out_filepath}")
 
 
-def get_data(env: BaseEnv, num_train_demos: int, num_eval_demos: int) -> Tuple[Tuple[np.ndarray, np.ndarray], Tuple[np.ndarray, np.ndarray]]:
+def get_data(env: BaseEnv, num_train_demos: int, num_eval_demos: int) -> Tuple[Tuple[np.ndarray, np.ndarray, np.ndarray], Tuple[np.ndarray, np.ndarray, np.ndarray]]:
     os.makedirs("data", exist_ok=True)
     os.makedirs(f"data/{env.name}", exist_ok=True)
 
