@@ -1,0 +1,9 @@
+defaults:
+  - environment: pick_place
+  - data: less
+  - training: default
+  - policy: large
+  - evaluation: default
+  - _self_
+
+output_dir: out

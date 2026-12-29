@@ -1,5 +1,5 @@
 from .base_env import BaseEnv
-from .meta_world_envs import PickPlaceV3Env
+from .pick_place_v3 import PickPlaceV3Env
 from .car_racing_v3 import CarRacingV3Env
 from .lunar_lander_continuous_v3 import LunarLanderContinuousV3Env
 

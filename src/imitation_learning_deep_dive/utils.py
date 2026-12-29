@@ -18,13 +18,14 @@ def render_video(frames, out_filepath):
 
 def get_data(env: BaseEnv, num_train_demos: int, num_eval_demos: int) -> Tuple[Tuple[np.ndarray, np.ndarray], Tuple[np.ndarray, np.ndarray]]:
     os.makedirs("data", exist_ok=True)
+    os.makedirs(f"data/{env.name}", exist_ok=True)
 
     print(f"Collecting {num_train_demos} train + {num_eval_demos} val oracle demos on {env.name}...")
     train_data = get_oracle_demos(
-        env, num_rollouts=num_train_demos, seed_offset=0, file_path=f"data/{env.name}__oracle__train_demos.pt"
+        env, num_rollouts=num_train_demos, seed_offset=0, file_path=f"data/{env.name}/oracle__train_demos.pt"
     )
     val_data = get_oracle_demos(
-        env, num_rollouts=num_eval_demos, seed_offset=1_000, file_path=f"data/{env.name}__oracle__val_demos.pt"
+        env, num_rollouts=num_eval_demos, seed_offset=1_000, file_path=f"data/{env.name}/oracle__val_demos.pt"
     )
     print(f"  {len(train_data[0])} train / {len(val_data[0])} val transitions")
 
