@@ -40,16 +40,17 @@ def main(env_names: list[str], num_seeds: int) -> None:
         os.makedirs(out_dir, exist_ok=True)
 
         print(f"Rendering {num_seeds} resets for {env.name} -> {out_dir}/")
+        video_path = os.path.join(out_dir, "env_resets.mp4")
         try:
-            for seed in range(num_seeds):
-                env.reset(seed=seed)
-                frame = env.render()
-                out_path = os.path.join(out_dir, f"seed_{seed}.png")
-                imageio.imwrite(out_path, frame)
+            with imageio.get_writer(video_path, fps=1) as writer:
+                for seed in range(num_seeds):
+                    env.reset(seed=seed)
+                    frame = env.render()
+                    writer.append_data(frame)  # type: ignore[attr-defined]
         finally:
             env.close()
 
-        print(f"  Saved {num_seeds} images to {out_dir}/")
+        print(f"  Saved {num_seeds} frames to {video_path}")
 
 
 if __name__ == "__main__":
