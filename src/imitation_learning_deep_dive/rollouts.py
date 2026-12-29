@@ -87,7 +87,7 @@ def rollout_one_trajectory(env, seed, policy_act_fn, render=False):
         obs = next_obs
 
         if render:
-            frames.append(np.rot90(np.rot90(env.render())))
+            frames.append(env.render())
 
         if int(info.get("success", 0)) == 1:
             solved = True
@@ -129,15 +129,16 @@ def get_oracle_demos(env: BaseEnv, num_rollouts, seed_offset, file_path) -> Tupl
     print(f'Generating {num_rollouts} new demos...')
     observations, actions = [], []
     ## Generate Successful Trajectories
-    num_successful = 0
+    num_successful, seed_offset = 0, seed_offset
     while num_successful < num_rollouts:
-        solved, _, _, trajectory = rollout_one_trajectory(env=env, seed=seed_offset + num_successful, policy_act_fn=env.oracle.get_action)
+        solved, _, _, trajectory = rollout_one_trajectory(env=env, seed=seed_offset, policy_act_fn=env.oracle.get_action)
         if solved:
             observations.extend(trajectory["obs"])
             actions.extend(trajectory["actions"])
             num_successful += 1
         else:
-            print(f"  Oracle failed on seed {seed_offset + num_successful}; skipping demo")
+            print(f"  Oracle failed on seed {seed_offset}; skipping demo")
+        seed_offset += 1
 
     ## Save New Rollouts
     new_rollouts = _save_rollouts(num_rollouts, observations, actions, file_path)

@@ -1,0 +1,9 @@
+defaults:
+  - environment: lunar_lander_continuous
+  - data: default
+  - training: default
+  - policy: default
+  - evaluation: default
+  - _self_
+
+output_dir: out

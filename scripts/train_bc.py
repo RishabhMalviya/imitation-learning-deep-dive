@@ -12,7 +12,7 @@ from imitation_learning_deep_dive.bc.policy import BCPolicy
 from imitation_learning_deep_dive.utils import get_data, get_success_rate, save_loss_curves
 
 
-DEFAULT_CONFIG = Path(__file__).parent / "configs" / "default.yaml"
+DEFAULT_CONFIG = Path(__file__).parent / "configs" / "pick_place.yaml"
 
 
 def parse_config() -> DictConfig:

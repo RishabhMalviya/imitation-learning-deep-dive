@@ -136,4 +136,4 @@ class PickPlaceV3Env(BaseEnv):
         return super().step(action)
 
     def render(self):
-        return self.env.render()
+        return np.rot90(np.rot90(self.env.render()))
