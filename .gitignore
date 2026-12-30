@@ -12,6 +12,9 @@ wheels/
 # Virtual environments
 .venv
 
+# Jupyter
+.ipynb_checkpoints/
+
 # project outputs
 out/
 /data/
