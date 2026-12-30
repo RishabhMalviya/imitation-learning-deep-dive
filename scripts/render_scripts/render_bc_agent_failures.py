@@ -42,7 +42,7 @@ def main(env):
     # Rollout until NUM_FAILURES failures are recorded
     num_failures = 0
     seed = START_SEED
-    while num_failures < NUM_FAILURES:
+    while num_failures < NUM_FAILURES and seed < START_SEED + 1_0000:
         solved, _, frames, _ = rollout_one_trajectory(
             env, seed=seed, policy_act_fn=bc_policy.act, render=True
         )

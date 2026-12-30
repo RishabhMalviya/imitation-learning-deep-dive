@@ -37,7 +37,7 @@ def main(env):
     # Rollout until NUM_SUCCESSES successes are recorded
     num_successes = 0
     seed = START_SEED
-    while num_successes < NUM_SUCCESSES:
+    while num_successes < NUM_SUCCESSES and seed < START_SEED + 1_0000:
         solved, _, frames, _ = rollout_one_trajectory(
             env, seed=seed, policy_act_fn=env.oracle.get_action, render=True
         )
