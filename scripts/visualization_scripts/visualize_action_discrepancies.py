@@ -54,15 +54,15 @@ def main(env):
         bc_agent_trajs__action_discrepancies
     )
     ax.set_title(f"Action Discrepancies at Each Timestep for {env.name}")
-    fig.savefig(f'out/{env.name}/action_discrepancies__line_plot.png')
+    fig.savefig(f'out/{env.name}/action_discrepancies__line_plot.png', bbox_inches="tight", pad_inches=0.1)
 
     fig, ax = plot_comparison_action_discrepancy_population(
         oracle_trajs__action_discrepancies,
         bc_agent_trajs__action_discrepancies,
         max_possible_discrepancy=MAX_POSSIBLE_DISCREPANCIES[env.name]
     )
-    ax.set_title(f"Action Discrepancies for {env.name}")
-    fig.savefig(f'out/{env.name}/action_discrepancies__violin_plot.png')
+    ax.set_title(r'Comparing $\Delta A^*$ and $\Delta A^\theta$ for ' + f'{env.name}')
+    fig.savefig(f'out/{env.name}/action_discrepancies__violin_plot.png', bbox_inches="tight", pad_inches=0.1)
 
 
 if __name__ == "__main__":

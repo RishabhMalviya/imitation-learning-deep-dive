@@ -71,9 +71,9 @@ def plot_comparison_action_discrepancy_over_time(oracle_trajs__action_discrepanc
         ax.axhline(max_possible_discrepancy, color="red", linestyle="--", linewidth=2, label="Maximum possible discrepancy")
 
     ax.legend()
-    ax.set_xlabel('Timestep')
-    ax.set_ylabel('Mean L2Norm(OracleAction, BCAgentAction)')
-    ax.set_title('Mean Action Discrepancy at Each Timestep')
+    ax.set_xlabel(r'Timestep ($t$)')
+    ax.set_ylabel(r'$\text{avg}_{\tau_i}\{\|a^*_{t,i} - a^\theta_{t,i}\|^2\}$', rotation=0, ha="right", va="center", labelpad=10)
+    ax.set_title(r'Mean Action Discrepancy at Each Timestep')
     ax.grid(True)
 
     return fig, ax
@@ -135,8 +135,8 @@ def plot_comparison_action_discrepancy_population(oracle_trajs__action_discrepan
         "Oracle Trajectories",
         "BC Agent Trajectories"
     ])
-    ax.set_ylabel("Action Discrepancies")
-    ax.set_title("L2 Norm(OracleAction, BCAgentAction)")
+    ax.set_ylabel(r'$\|a^*_{t,i} - a^\theta_{t,i}\|^2$', rotation=0, ha="right", va="center", labelpad=10)
+    ax.set_title(r'Comparing $\Delta A^*$ and $\Delta A^\theta$')
     ax.grid(True, axis="y", alpha=0.3)
 
     return fig, ax
