@@ -1,11 +1,8 @@
 import numpy as np
 from typing import Dict, List 
-from pathlib import Path
 from collections import defaultdict
 
 import matplotlib.pyplot as plt
-
-from imitation_learning_deep_dive.bc.training import load_policy_checkpoint
 
 
 def organize_rollouts_by_timestep(timesteps, observations, actions):
@@ -66,8 +63,8 @@ def plot_comparison_action_discrepancy_over_time(oracle_trajs__action_discrepanc
         label='Oracle Trajectories'
     )
     ax.plot(
-        list(bc_agent_trajs__action_discrepancies.keys())[:max(list(oracle_trajs__action_discrepancies.keys()))],
-        [np.mean(discrepancies) for discrepancies in bc_agent_trajs__action_discrepancies.values()][:max(list(oracle_trajs__action_discrepancies.keys()))],
+        list(bc_agent_trajs__action_discrepancies.keys()),
+        [np.mean(discrepancies) for discrepancies in bc_agent_trajs__action_discrepancies.values()],
         label='BC Agent Trajectories'
     )
     if max_possible_discrepancy:
@@ -127,11 +124,11 @@ def plot_comparison_action_discrepancy_population(oracle_trajs__action_discrepan
         showmedians=[True, True],
         showextrema=[True, True],
         quantiles=[
-            [0.25, 0.5, 0.75],
-            [0.25, 0.5, 0.75]
+            [0.1, 0.25, 0.5, 0.75, 0.9],
+            [0.1, 0.25, 0.5, 0.75, 0.9]
         ]
     )
-    ax.axhline(max_possible_discrepancy, color="red", linestyle="--", linewidth=2, label="Maximum possible discrepancy")
+    # ax.axhline(max_possible_discrepancy, color="red", linestyle="--", linewidth=2, label="Maximum possible discrepancy")
 
     # Add axes and labels
     ax.set_xticks(range(1,3), labels = [

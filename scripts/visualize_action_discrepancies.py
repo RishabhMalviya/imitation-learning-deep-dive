@@ -1,11 +1,6 @@
 import argparse
-from pathlib import Path
 
-import torch
-import numpy as np
-
-from imitation_learning_deep_dive.rollouts import get_rollouts
-from imitation_learning_deep_dive.bc.training import load_policy_checkpoint
+from imitation_learning_deep_dive.utils import get_eval_rollouts
 from imitation_learning_deep_dive.stats.action_discrepancy import (
     compute_action_discrepancies,
     plot_comparison_action_discrepancy_over_time,
@@ -42,17 +37,7 @@ parser.add_argument(
 
 
 def main(env):
-    # GET ROLLOUTS
-    ## Oracle Rollouts
-    oracle_rollouts = get_rollouts(
-        env, policy_act_fn=env.oracle.get_action, num_rollouts=100, seed_offset=12342, file_path=f'data/{env.name}/oracle__eval_rollouts.pt'
-    )
-    ## BC Agent Rollouts
-    bc_policy = load_policy_checkpoint(f'out/{env.name}/bc.pt')
-    bc_policy.eval()
-    bc_agent_rollouts = get_rollouts(
-        env, policy_act_fn=bc_policy.act, num_rollouts=100, seed_offset=12342, file_path=f'data/{env.name}/bc_agent__eval_rollouts.pt'
-    )
+    oracle_rollouts, bc_agent_rollouts, bc_policy = get_eval_rollouts(env)
 
     # CALCULATE ACTION DISCREPANCIES
     ## Action Discrepancies on Oracle Trajectories
