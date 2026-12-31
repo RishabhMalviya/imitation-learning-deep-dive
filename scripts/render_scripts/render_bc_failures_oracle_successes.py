@@ -19,8 +19,8 @@ ENV_CLASSES = {
 }
 
 START_SEED = 127858324
-MAX_SEEDS = 1_000
-NUM_CASES = 10
+MAX_SEEDS = 100
+NUM_CASES = 1
 
 
 parser = argparse.ArgumentParser()
