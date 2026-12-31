@@ -35,7 +35,7 @@ def main(env):
     # Oracle Rollout for Video
     out_dir = os.path.join("out", env.name)
     os.makedirs(out_dir, exist_ok=True)
-    solved, _, frames, _ = rollout_one_trajectory(env, seed=0, policy_act_fn=env.oracle.get_action, render=True)
+    solved, _, frames, _ = rollout_one_trajectory(env, seed=24, policy_act_fn=env.oracle.get_action, render=True)
     out_filepath = os.path.join(out_dir, f"oracle__{'success' if solved else 'failure'}.mp4")
     render_video(frames, out_filepath)
 
