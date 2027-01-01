@@ -128,6 +128,13 @@ class PickPlaceV3Env(BaseEnv):
         """
         return np.concatenate([obs[..., :11], obs[..., 36:]], axis=-1)
 
+    def reset(self, seed):
+        # MetaWorld picks the task (object and goal positions) from the env's RNG *before* handling
+        # `reset(seed=...)`, so the RNG has to be seeded first for a seed to reproduce an episode.
+        self.env.unwrapped.seed(seed)
+
+        return super().reset(seed=seed)
+
     def step(self, action):
         action = _clip_action(action)
 

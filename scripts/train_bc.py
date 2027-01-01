@@ -2,12 +2,11 @@ import argparse
 import os
 from pathlib import Path
 
-import torch
 from hydra import compose, initialize_config_dir
 from hydra.utils import instantiate
-from omegaconf import DictConfig, OmegaConf
+from omegaconf import DictConfig
 
-from imitation_learning_deep_dive.bc.training import run
+from imitation_learning_deep_dive.bc.training import run, save_policy_checkpoint
 from imitation_learning_deep_dive.bc.policy import BCPolicy
 from imitation_learning_deep_dive.utils import get_data, get_success_rate, save_loss_curves
 
@@ -55,8 +54,8 @@ def main(env, cfg: DictConfig) -> None:
     # TRAIN
     ## Instantiate Policy
     policy = BCPolicy(
-        obs_dim=train_data[0].shape[1],
-        act_dim=train_data[1].shape[1],
+        obs_dim=train_data[1].shape[1],
+        act_dim=train_data[2].shape[1],
         hidden_dim=cfg.policy.hidden_dim,
         num_hidden_layers=cfg.policy.num_hidden_layers
     )
@@ -85,15 +84,7 @@ def main(env, cfg: DictConfig) -> None:
     )
 
     ## Save Policy Checkpoint
-    checkpoint_path = os.path.join(out_dir, "bc.pt")
-    torch.save(
-        {
-            "state_dict": policy.state_dict(),
-            "config": OmegaConf.to_container(cfg, resolve=True),
-        },
-        checkpoint_path,
-    )
-    print(f"Saved checkpoint to {checkpoint_path}")
+    save_policy_checkpoint(policy, checkpoint_path=os.path.join(out_dir, "bc.pt"), cfg=cfg)
 
     # EVALUATE
     policy.eval()
